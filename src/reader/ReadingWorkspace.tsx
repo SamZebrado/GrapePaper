@@ -38,6 +38,7 @@ export default function ReadingWorkspace({ handoff }: Props) {
   const [interlude, setInterlude] = useState<Interlude | null>(null);
   const [manualTitle, setManualTitle] = useState('');
   const [manualText, setManualText] = useState('');
+  const [pastedText, setPastedText] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -215,7 +216,7 @@ export default function ReadingWorkspace({ handoff }: Props) {
       <section className="paperColumn" aria-label="英文原文">
         <div className="columnHeading"><span>01 / ORIGINAL</span><span>{paper ? paper.title : '从一篇感兴趣的文章开始'}</span></div>
         <div className="readingPresentation" role="group" aria-label="阅读模式"><button aria-pressed={presentation==='pdf'} onClick={() => setPresentation('pdf')}>PDF 原文</button><button aria-pressed={presentation==='garden'} onClick={() => setPresentation('garden')}>❧ 美化模式</button><small>同一篇文章 · 随时切换</small></div>
-        {file ? <Suspense fallback={<div className="emptyReading">正在加载 PDF 阅读器…</div>}><PdfReader file={file} presentation={presentation} onSelection={selectPassage} onDocument={onDocument}/></Suspense> : presentation==='garden' && paper && (isDemo || selection) ? <ReflowPage title={paper.title} page={selection?.page || 1} text={isDemo ? demo.map(x=>x.text).join('\n\n') : selection!.text} onSelect={text => selectPassage({text,page:selection?.page || 1,context:isDemo ? demo.map(x=>x.text).join('\n') : selection!.context,anchor:''})}/> : isDemo ? <article className="samplePaper" onMouseUp={() => {
+        {file ? <Suspense fallback={<div className="emptyReading">正在加载 PDF 阅读器…</div>}><PdfReader file={file} presentation={presentation} onSelection={selectPassage} onDocument={onDocument}/></Suspense> : presentation==='garden' && paper && (isDemo || selection) ? <ReflowPage key={paper.id+':'+(selection?.page || 1)} title={paper.title} page={selection?.page || 1} text={isDemo ? demo.map(x=>x.text).join('\n\n') : paper.id.startsWith('paste:') ? pastedText : selection!.text} onSelect={text => selectPassage({text,page:selection?.page || 1,context:isDemo ? demo.map(x=>x.text).join('\n') : selection!.context,anchor:''})}/> : isDemo ? <article className="samplePaper" onMouseUp={() => {
           const selected = window.getSelection(); const parent = selected?.anchorNode?.parentElement;
           if (selected && parent?.closest('.samplePaper') && selected.toString().trim()) selectPassage({text:selected.toString(),page:1,context:demo.map(x=>x.text).join('\n'),anchor:''});
         }}><span className="sampleTag">原创教学示例 · 非发表论文</span><h2>The paragraph and the paper</h2><p className="sampleSubtitle">A small companion for reading research</p>{demo.map((part,i) => <section key={part.text}><h3>{['The question','The experiment','The interpretation'][i]}</h3><p>{part.text}</p><button onClick={() => selectPassage({text:part.text,page:1,context:demo.map(x=>x.text).join('\n'),anchor:''})}>伴读这一段 →</button></section>)}</article> : paper && selection ? <article className="samplePaper"><span className="sampleTag">{paper.id.startsWith('zotero:') ? '来自 Zotero 的选段' : '粘贴的选段'} · 第 {selection.page} 页</span><h2>{paper.title}</h2><p className="handoffText">{selection.text}</p><p className="muted">完整 PDF 仍在原阅读器中。可继续在那里圈选，或在这里打开 PDF。</p></article> : <div className="emptyReading" onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault();openPdf(e.dataTransfer.files[0]);}}>
@@ -224,10 +225,9 @@ export default function ReadingWorkspace({ handoff }: Props) {
         <details className="manualInput" open={manualOpen} onToggle={event => setManualOpen(event.currentTarget.open)}><summary>也可以粘贴一段原文</summary><label>文章标题<input value={manualTitle} maxLength={1000} onChange={e => setManualTitle(e.target.value)} placeholder="用于区分文章"/></label><label>英文或中文选段<textarea value={manualText} maxLength={12000} rows={5} onChange={e => setManualText(e.target.value)}/></label><button disabled={!manualText.trim()} onClick={async () => {
           const intent = ++documentIntent.current;
           const text = manualText.trim(); const suppliedTitle = manualTitle.trim(); const title = suppliedTitle || '粘贴的文章';
-          resetSelection(); setFile(null); setIsDemo(false);
           const id = await digest(suppliedTitle ? `title:${suppliedTitle.normalize('NFKC')}` : `untitled:${text}`);
           if (intent !== documentIntent.current) return;
-          setFile(null); setIsDemo(false); onDocument({id:`paste:${id}`,title,pages:1}); selectPassage({text,page:1,context:'',anchor:''}); setManualOpen(false);
+          resetSelection(); setPastedText(text); setFile(null); setIsDemo(false); onDocument({id:`paste:${id}`,title,pages:1}); selectPassage({text,page:1,context:'',anchor:''}); setManualOpen(false);
         }}>开始伴读</button></details>
       </section>
       <aside className="companionColumn" aria-label="中文伴读">

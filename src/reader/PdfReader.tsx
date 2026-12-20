@@ -317,7 +317,7 @@ export function PdfReader({ file, onSelection, onDocument, presentation = 'pdf' 
     <p className="gp-pdf-hint">{presentation === 'garden' ? '美化模式与 PDF 共用页码、选段和伴读。随时切回原文核对。' : mode === 'text' ? '拖动选中英文原文，让伴读从这一段开始。' : mode === 'box' ? '按住拖出一个方框，选择里面的文字。' : '按住鼠标随手画圈，松开后提取圈内文字。'}</p>
     {loading && <p role="status" className="gp-pdf-status">正在打开 PDF…</p>}
     {error && <p role="alert" className="gp-pdf-error">{error}</p>}
-    {presentation === 'garden' && <ReflowPage text={pageText} title={activeDocument?.info.title || file.name} page={page} onSelect={text => emitSelection(text, {x:0,y:0,width:size.width,height:1})}/>} 
+    {presentation === 'garden' && <ReflowPage key={(activeDocument?.info.id || 'loading')+':'+page} text={pageText} title={activeDocument?.info.title || file.name} page={page} onSelect={text => emitSelection(text, {x:0,y:0,width:size.width,height:1})}/>}
     <div className="gp-pdf-scroll" ref={scrollRef} hidden={presentation !== 'pdf'}>
       <div ref={stageRef} className={`gp-pdf-page gp-pdf-mode-${mode}${pageReady ? '' : ' gp-pdf-page-loading'}`}
         style={{ width: size.width, height: size.height, display: activeDocument ? undefined : 'none' } as CSSProperties}
