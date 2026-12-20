@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { createElement, useEffect, useMemo, useRef } from 'react';
 import VineConnector from '../components/VineConnector/VineConnector';
 import slab from '../components/StoneSlab/StoneSlab.module.css';
 import './ReflowPage.css';
@@ -26,6 +26,14 @@ export default function ReflowPage({ text, title, page, onSelect }: {
 }) {
   const root = useRef<HTMLElement>(null);
   const blocks = useMemo(() => readingBlocks(text), [text]);
+  const panel = useRef<(HTMLElement & {paragraphs: string[]}) | null>(null);
+  useEffect(() => {
+    let current = true;
+    customElements.whenDefined('gp-argument-links').then(() => {
+      if (current && panel.current) panel.current.paragraphs = blocks;
+    });
+    return () => { current = false; };
+  }, [blocks]);
   const select = () => {
     const selection = window.getSelection();
     if (!selection?.rangeCount || selection.isCollapsed) return;
@@ -37,6 +45,7 @@ export default function ReflowPage({ text, title, page, onSelect }: {
   };
   return <article ref={root} className="reflowPage" aria-label={`美化阅读第 ${page} 页`}>
     <header><span>THE READING GARDEN · 第 {page} 页</span><h2>{title}</h2><p>在石板上选文字，或点叶子伴读这一段。</p></header>
+    {blocks.length > 0 && createElement('gp-argument-links', { ref: panel })}
     {!blocks.length && <p className="reflowEmpty">本页暂无可提取的文字。请切回 PDF 原文查看图片、公式或扫描页。</p>}
     {blocks.map((text, index) => <section className="reflowSection" key={`${page}-${index}`}>
       {index > 0 && <VineConnector fromId={`page-${page}-${index-1}`} toId={`page-${page}-${index}`}/>} 
